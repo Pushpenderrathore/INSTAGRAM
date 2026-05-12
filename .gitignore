@@ -1,0 +1,5 @@
+session.json
+automation.log
+__pycache__/
+*.pyc
+.env

@@ -1,0 +1,57 @@
+name: Instagram Automation CI/CD
+
+on:
+  schedule:
+    - cron: '0 0 * * *'   # Runs every day at midnight UTC
+  push:
+    branches:
+      - main
+  workflow_dispatch:       # Allows manual trigger from GitHub UI
+
+jobs:
+  automate:
+    runs-on: ubuntu-latest
+
+    env:
+      INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
+      INSTAGRAM_PASSWORD: ${{ secrets.INSTAGRAM_PASSWORD }}
+      FOLLOW_COUNT: 50
+      UNFOLLOW_DELAY_MIN: 1
+      UNFOLLOW_DELAY_MAX: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Validate environment secrets
+        run: |
+          if [ -z "$INSTAGRAM_USERNAME" ] || [ -z "$INSTAGRAM_PASSWORD" ]; then
+            echo "ERROR: Instagram credentials not set in GitHub Secrets."
+            exit 1
+          fi
+          echo "Secrets validated successfully."
+
+      - name: Run login test (dry run)
+        run: python instagram_automation.py --dry-run
+
+      - name: Run automation script
+        run: python instagram_automation.py
+
+      - name: Upload session log
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: automation-log-${{ github.run_id }}
+          path: automation.log
+          retention-days: 7
