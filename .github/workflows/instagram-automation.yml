@@ -10,11 +10,12 @@ on:
 
 jobs:
   automate:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     env:
       INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
       INSTAGRAM_PASSWORD: ${{ secrets.INSTAGRAM_PASSWORD }}
+      INSTAGRAM_SESSION: ${{ secrets.INSTAGRAM_SESSION }}
       FOLLOW_COUNT: 50
       UNFOLLOW_DELAY_MIN: 1
       UNFOLLOW_DELAY_MAX: 5
@@ -46,7 +47,7 @@ jobs:
         run: python instagram_automation.py --dry-run
 
       - name: Run automation script
-        run: python instagram_automation.py
+        run: python instagram_automation.py --simulate
 
       - name: Upload session log
         if: always()

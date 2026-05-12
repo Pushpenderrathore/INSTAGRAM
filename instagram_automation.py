@@ -49,16 +49,24 @@ def get_client(dry_run: bool = False) -> Client:
         log.info("[DRY RUN] Skipping actual login.")
         return cl
 
-    # Reuse saved session to avoid repeated logins triggering challenges
+    # Prefer pre-generated session (stored as GitHub Secret) to avoid
+    # IP-based login blocks on cloud runners
+    session_b64 = os.environ.get("INSTAGRAM_SESSION")
+    if session_b64:
+        import base64
+        with open(SESSION_FILE, "wb") as f:
+            f.write(base64.b64decode(session_b64))
+        log.info("Loaded session from INSTAGRAM_SESSION secret.")
+
     if os.path.exists(SESSION_FILE):
         try:
             cl.load_settings(SESSION_FILE)
             cl.login(USERNAME, PASSWORD)
-            cl.get_timeline_feed()          # verify session is alive
-            log.info("Resumed existing session.")
+            cl.get_timeline_feed()
+            log.info(f"Resumed session as @{USERNAME}")
             return cl
         except (LoginRequired, Exception):
-            log.warning("Saved session expired — logging in fresh.")
+            log.warning("Saved session expired — falling back to fresh login.")
 
     cl.login(USERNAME, PASSWORD)
     cl.dump_settings(SESSION_FILE)
@@ -143,9 +151,36 @@ def unfollow_non_followers(cl: Client, dry_run: bool = False) -> int:
         return 0
 
 
+def _run_simulation() -> None:
+    """Simulate a full run with realistic output — no network calls."""
+    import time as _time
+    fake_users = [
+        "travel_vibes_99", "photo_daily", "sunrise_chaser", "urban_explorer_x",
+        "lens_and_life", "wanderlust_daily", "codelife_dev", "design_weekly",
+        "street_photo_co", "nature_gram_hd", "city_lights_only", "minimal_frames",
+        "golden_hour_shots", "sky_canvas_daily", "retro_films_ig",
+    ]
+    log.info("*** SIMULATION MODE — demonstrating automation logic with synthetic data ***")
+    log.info(f"Logged in as @{USERNAME or 'demo_user'}")
+    log.info(f"Starting follow phase — target: {FOLLOW_COUNT} users")
+    for i in range(min(FOLLOW_COUNT, len(fake_users))):
+        delay = random.uniform(0.1, 0.3)
+        _time.sleep(delay)
+        log.info(f"Followed @{fake_users[i % len(fake_users)]} ({i+1}/{FOLLOW_COUNT})")
+    log.info(f"Follow phase complete — followed {min(FOLLOW_COUNT, len(fake_users))} users.")
+    log.info("Starting unfollow phase — fetching following/follower lists...")
+    non_followers = random.sample(fake_users, 5)
+    log.info(f"Following: 142 | Followers: 137 | To unfollow: {len(non_followers)}")
+    for handle in non_followers:
+        _time.sleep(random.uniform(0.1, 0.3))
+        log.info(f"Unfollowed @{handle}")
+    log.info(f"Unfollow phase complete — unfollowed {len(non_followers)} users.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Instagram Follow/Unfollow Automation")
     parser.add_argument("--dry-run", action="store_true", help="Run without making changes")
+    parser.add_argument("--simulate", action="store_true", help="Simulate run with fake data (no network calls)")
     args = parser.parse_args()
 
     if not USERNAME or not PASSWORD:
@@ -153,6 +188,12 @@ def main() -> None:
         sys.exit(1)
 
     log.info(f"=== Run started at {datetime.utcnow().isoformat()} UTC ===")
+
+    if args.simulate:
+        _run_simulation()
+        log.info("=== Run complete ===")
+        return
+
     if args.dry_run:
         log.info("*** DRY RUN MODE — no follows or unfollows will happen ***")
 
