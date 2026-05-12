@@ -10,7 +10,7 @@ on:
 
 jobs:
   automate:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     env:
       INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
