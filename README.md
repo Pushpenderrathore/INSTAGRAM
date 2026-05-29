@@ -142,3 +142,5 @@ python instagram_automation.py
 ## Disclaimer
 
 This project is created for **educational purposes** to demonstrate CI/CD pipeline design with GitHub Actions. Automated interaction with Instagram may violate their [Terms of Service](https://help.instagram.com/581066165581870). Use responsibly.
+
+<!-- docs touch -->
